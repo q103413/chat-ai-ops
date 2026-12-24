@@ -98,6 +98,18 @@ func clip(s string, n int) string {
 }
 func (a *workspace) tool(q Question, rows []Incident) Report {
 	t := strings.ToLower(strings.TrimSpace(q.Text))
+	if strings.Contains(t, "域名") || strings.Contains(t, "cdn") || strings.Contains(t, "证书到期") {
+		return a.domainReport(t)
+	}
+	if strings.HasPrefix(t, "业务巡检 #") {
+		return a.businessReport(t)
+	}
+	if strings.Contains(t, "全部业务") && !strings.Contains(t, "im") || t == "业务巡检" || strings.Contains(t, "所有业务") {
+		return a.businessReport("全部")
+	}
+	if strings.Contains(t, "im") && (strings.Contains(t, "检查") || strings.Contains(t, "巡检") || strings.Contains(t, "聊天") || strings.Contains(t, "服务") || strings.Contains(t, "业务")) {
+		return a.businessReport(t)
+	}
 	if strings.HasPrefix(t, "知识库") {
 		return a.reference(t)
 	}
@@ -152,10 +164,21 @@ func prompt(session Session, history []Turn, q Question, reports ...Report) []ms
 	for _, p := range reports {
 		if p.Tool != "chat" {
 			facts := append([]string(nil), p.Facts...)
-			if p.Tool == "list_incidents" || p.Tool == "list_assets" {
+			if p.Tool == "domain_inventory" || p.Tool == "list_incidents" || p.Tool == "list_assets" {
 				facts = nil
 			} else if p.Tool == "inspect_incident" && len(facts) > 0 {
 				facts = facts[1:]
+			}
+			if p.Tool == "inspect_incident" && strings.HasPrefix(p.Answer, "业务探测异常") {
+				facts = nil
+			}
+			if p.Tool == "business_health" {
+				for i, line := range facts {
+					parts := strings.Split(line, " · ")
+					if len(parts) >= 5 {
+						facts[i] = fmt.Sprintf("检查%d %s %s %s %s", i+1, clip(parts[1], 40), parts[2], parts[3], parts[4])
+					}
+				}
 			}
 			if p.Tool == "lab_health" {
 				for i, line := range facts {
@@ -228,6 +251,11 @@ func (a *workspace) stream(s *Store, w http.ResponseWriter, r *http.Request) {
 	}
 	rows := s.list()
 	p := a.tool(v.Question, rows)
+	if p.Tool == "business_health" && !strings.HasPrefix(v.Text, "业务巡检 #") && strings.Contains(strings.ToLower(v.Text), "im") {
+		if s.runBusiness(Business{ID: "im-lab"}, true) {
+			p = a.tool(v.Question, rows)
+		}
+	}
 	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
 	enc := json.NewEncoder(w)
 	event := func(kind string, data any) error {

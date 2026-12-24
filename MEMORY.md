@@ -11,3 +11,12 @@
 - 下一步可扩展单点登录、角色权限、审计和更大规模的采集器。当前为单机实验环境，不支持跨租户、任意命令或自动修复。
 
 已部署 default/forrest-demo 三副本实验工作负载。管理操作限定为工作台人工确认的实验容器重启和 1–3 副本调整，模型和 MCP 不具备执行权限。
+
+域名与 CDN 以完整主机名为唯一键保存至 SQLite domains 表，入口为 /api/domains。提醒基于手工登记日期与本地配置；云端同步尚未启用。测试见 edge_test.go 和 edge-test.mjs。
+
+## V0.4 业务监控
+
+- business.go / business_api.go / probes.go / business.js 管理业务、定时检查、事件和页面。配置与 30 天采样在 SQLite，工作台启动时依据 data/im-roots.pem 一次性登记 IM 实验。
+- 三节点独立 systemd 服务 forrest-im 分别承担 auth、gateway、mailbox，监听各自实验 IP 的 19443。仅使用临时测试身份，不是生产 IM。详情见 docs/business-monitoring.md。
+- 自有目标使用 data/monitor-hosts.txt 显式授权。MONITOR_WEBHOOK 可选，不提交密钥和本地配置。服务发现复用现有 Kubernetes 与 Docker 快照。
+- 演练 INC-0002 至 INC-0005 证明仅检查登录和连接会漏掉投递失败。关注实际收件证据、采样覆盖及未知状态。

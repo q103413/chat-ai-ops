@@ -39,7 +39,10 @@ func inspect(tool, id string, rows []Incident) Report {
 			}
 			p.ID = x.ID
 			p.Facts = []string{x.ID + " · " + x.Service + " · " + x.Status}
-			if strings.HasPrefix(x.Key, "false/lab:") {
+			if strings.HasPrefix(x.Key, "false/biz:") {
+				p.Facts = append(p.Facts, x.Evidence...)
+				p.Answer = "业务探测异常。请对照服务依赖、失败阶段及最近变更，探测失败不等于已经确认根因。"
+			} else if strings.HasPrefix(x.Key, "false/lab:") {
 				p.Facts = append(p.Facts, x.Evidence...)
 				p.Answer = x.Summary + "。请对比巡检快照与近期变更，尚无法确认根因。"
 				if x.Name == "DemoHTTPDown" {

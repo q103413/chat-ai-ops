@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 export async function test(p){
  const by=t=>p.getByRole('button',{name:t,exact:true})
- const dialog=p.locator('dialog:not(.trend)')
+ const dialog=p.locator('dialog:not(.trend):not(.edge dialog)')
  const fill=(l,v)=>dialog.getByLabel(l).fill(v)
  const save=async()=>{await by('保存').click();await dialog.waitFor({state:'hidden'})}
  p.on('dialog',d=>d.accept())

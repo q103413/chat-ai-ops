@@ -26,6 +26,8 @@ try{
  await p.locator('.lab button').click()
  await p.getByText(/尚未验证业务恢复/).waitFor()
  await (await import('./ui-test.mjs')).test(p)
+ await (await import('./edge-test.mjs')).testEdge(p)
+ await (await import('./business-test.mjs')).testBusiness(p)
  await p.setViewportSize({width:390,height:844})
  await p.reload()
  await p.locator('.actions').waitFor()

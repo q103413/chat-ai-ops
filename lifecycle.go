@@ -72,6 +72,22 @@ func (s *Store) closeIncident(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "仅待验证事件可以确认关闭", 409)
 				return
 			}
+			if strings.HasPrefix(x.Key, "false/biz:") {
+				key := strings.Split(x.Key, "/")[1]
+				valid := false
+				list, _ := s.app.businesses()
+				for _, b := range list {
+					for _, c := range b.Services {
+						if key == "biz:"+b.ID+":"+c.ID && !c.Paused && s.app.stats(sid(b, c), c.Interval, 24).Last.State == "ok" {
+							valid = true
+						}
+					}
+				}
+				if !valid {
+					http.Error(w, "业务未通过最新探测，请先检查", 409)
+					return
+				}
+			}
 			if strings.HasPrefix(x.Key, "false/lab:") {
 				valid := false
 				for _, n := range s.app.lab.snapshot() {

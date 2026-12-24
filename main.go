@@ -24,6 +24,7 @@ type Incident struct {
 	Evidence                                               []string
 }
 type Alert struct {
+	fact                string
 	sample              *Sample
 	Status, Fingerprint string
 	Labels, Annotations map[string]string
@@ -62,6 +63,9 @@ func (s *Store) apply(batch []Alert, demo bool) error {
 			if demo {
 				row.Evidence = []string{"E1 · 近 2 分钟 620 次请求，5xx 比例 12.4%", "E2 · 连接池占用 30/30，获取连接等待 P95 为 1.8 秒", "E3 · SQL 执行 P95 为 24 ms，基线 22 ms", "E4 · 应用连接持有 P95 从 80 ms 升至 2.1 秒"}
 			}
+			if a.fact != "" {
+				row.Evidence = []string{a.fact}
+			}
 			if a.sample != nil {
 				row.Evidence = []string{a.sample.fact()}
 			}
@@ -69,6 +73,9 @@ func (s *Store) apply(batch []Alert, demo bool) error {
 		}
 		if a.Status == "resolved" && rows[i].Status == "firing" {
 			rows[i].Status = "pending"
+			if a.fact != "" {
+				rows[i].Evidence = append(append([]string{}, rows[i].Evidence...), a.fact)
+			}
 			if a.sample != nil {
 				rows[i].Evidence = append(append([]string{}, rows[i].Evidence...), "恢复检查 · 连续三轮正常 · "+a.sample.fact())
 			}
@@ -207,6 +214,7 @@ func main() {
 	} else if !os.IsNotExist(e) {
 		log.Fatal(e)
 	}
+	go s.startBusiness()
 	go s.monitor()
 	go a.jobs()
 	if err := bindChildren(); err == nil {

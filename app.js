@@ -1,10 +1,12 @@
+import BusinessPanel from './business.js'
+import EdgePanel from './edge.js'
 import MarkdownIt from 'markdown-it'
 const md=new MarkdownIt({html:false,breaks:true,linkify:false}).disable(['image','link','autolink'])
 import {createApp} from 'vue/dist/vue.esm-bundler.js'
-import {Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw} from '@lucide/vue'
+import {Trees,Globe,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw} from '@lucide/vue'
 import './style.css'
 createApp({
- components:{Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
+ components:{BusinessPanel,EdgePanel,Trees,Globe,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
  data:()=>({agentMode:false,ops:{inventory:{Sections:{}},jobs:[],books:[]},lastAction:"",savingOps:false,book:{},searchOps:"",models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
  actions:[['Radio','查看活跃告警','当前有哪些活跃告警？'],['ScanSearch','诊断最近事件','分析最近一条事件'],['Server','检查运行环境','查看后端进程运行状态']]}),
  computed:{
@@ -14,7 +16,7 @@ createApp({
  demo(){return this.active.some(x=>x.Demo)},
  current(){return this.state.rows.find(x=>x.ID==this.selected)}
  },
- mounted(){this.refresh().then(()=>this.init());setInterval(()=>{this.refresh();if(this.view>=4)this.getOps()},15000)},
+ mounted(){this.refresh().then(()=>this.init());setInterval(()=>{this.refresh();if(this.view>=4&&this.view<9)this.getOps()},15000)},
  methods:{
  renderAnswer(text){return md.render(text)},
  async api(path,data,method){
@@ -69,7 +71,7 @@ createApp({
  this.go(0);this.text='';this.bottom()
  }catch(e){this.error=e.message}finally{this.loading=false}
  },
- go(n){this.view=n;this.error='';this.drawer=false;if(innerWidth<=1050)this.panel=false;if(n===2)this.find();if(n>=4){this.searchOps="";this.getOps()};if(n===0)this.bottom()},
+ go(n){this.view=n;this.error='';this.drawer=false;if(innerWidth<=1050)this.panel=false;if(n===2)this.find();if(n>=4&&n<9){this.searchOps="";this.getOps()};if(n===0)this.bottom()},
  reset(){if(this.loading)return;localStorage.removeItem('session');this.session={Title:'新对话',Memory:''};this.selected='';this.messages=[];this.text='';this.go(0)},
  edit(kind,v){
  this.kind=kind;this.form={...v};this.formError='';this.$refs.editor.showModal()
@@ -170,10 +172,11 @@ createApp({
  <div class="logo"><Trees/> Forrest <small>AIOps</small></div>
  <button class="new" :disabled="loading" @click="reset"><Plus/>新建对话</button>
  <button :class="{on:!view}" @click="go(0)"><MessagesSquare/>运维对话</button>
+ <button :class="{on:view===10}" @click="go(10)"><Activity/>业务监控</button>
  <button :class="{on:view===1}" @click="go(1)"><Activity/>事件中心<b>{{active.length}}</b></button>
  <button :class="{on:view===2}" @click="go(2)"><Database/>服务器资产</button>
  <button :class="{on:view===3}" @click="go(3)"><SlidersHorizontal/>模型配置</button>
- <button v-for="(title,i) in ['可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具']" :class="{on:view===4+i}" @click="go(i+4)"><component :is="['Activity','Server','Database','Radio','BookOpen'][i]"/>{{title}}</button>
+ <button v-for="(title,i) in ['可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具','域名与 CDN']" :class="{on:view===4+i}" @click="go(i+4)"><component :is="['Activity','Server','Database','Radio','BookOpen','Globe'][i]"/>{{title}}</button>
  <label>历史会话</label>
  <input class="search" v-model="keyword" placeholder="搜索会话标题">
  <div class="sessions">
@@ -183,7 +186,7 @@ createApp({
 </nav>
 <main>
 <header><button class="mobile" @click="drawer=true" title="导航"><Menu/></button>
- <strong>{{['运维对话','事件中心','服务器资产','模型配置','可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具'][view]}}</strong>
+ <strong>{{['运维对话','事件中心','服务器资产','模型配置','可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具','域名与 CDN','业务监控'][view]}}</strong>
  <button v-if="!view" class="pill" :disabled="loading" @click="edit('sessions',{...session,Model:model})" title="会话设置"><BookOpen/>{{session.Memory?'已设记忆':'会话记忆'}}</button>
  <button v-if="!view&&session.ID" title="删除会话" :disabled="loading" @click="remove('sessions',session)"><Trash2/></button>
  <em></em>
@@ -222,7 +225,7 @@ createApp({
  <div class="heading"><h2>全部事件 · {{state.rows.length}}</h2><button class="green" :disabled="busy" @click="sample"><FlaskConical/>{{demo?'解除演示告警':'载入演示告警'}}</button></div>
  <p v-if="!state.rows.length">暂无事件。载入一条模拟告警，体验诊断流程。</p>
  <div class="row" v-for="x in state.rows" :key="x.ID">
- <button @click="selected=selected==x.ID?'':x.ID"><i :class="{red:x.Status=='firing'}"></i>{{x.ID}} · {{x.Service}} <small>{{x.Demo?'演示':'接入'}} / {{x.Status=='firing'?'告警中':x.Status=='closed'?'已关闭':'待验证'}}</small><ChevronRight/></button>
+ <button @click="selected=selected==x.ID?'':x.ID"><i :class="{red:x.Status=='firing'}"></i>{{x.ID}} · {{x.Service}} <small>{{x.Demo?'演示':x.Key.startsWith('false/biz:')?'业务探测':'接入'}} / {{x.Status=='firing'?'告警中':x.Status=='closed'?'已关闭':'待验证'}}</small><ChevronRight/></button>
  <div class="detail" v-if="current==x"><h3>{{x.Summary||x.Name}}</h3>{{x.Name}} · {{x.Env}} · {{x.Severity}}
  <p>开始于 {{date(x.Start)}}<br><span v-if="x.Status=='pending'">解除于 {{date(x.End)}}，尚未验证业务恢复</span></p>
  <div v-for="f in x.Evidence">{{f}}</div><p v-if="!x.Demo&&!x.Evidence?.length">仅收到告警通知，未接入额外指标。</p>
@@ -253,6 +256,8 @@ createApp({
 <template v-if="x.ID!=='env'"><button title="编辑模型" @click="edit('models',x)"><Pencil/></button><button title="删除模型" @click="remove('models',x)"><Trash2/></button></template></div>
 <div class="lab"><ShieldCheck/><h3>数据边界</h3>密钥由 Windows 当前账户加密保存。切换模型后，新的接口会收到本会话记忆、最多六轮近期对话和必要的工具摘要。切换服务商时可新建对话以隔离上下文。</div>
 </article></section>
+<BusinessPanel v-else-if="view===10" :api="api" :ask="ask"/>
+<EdgePanel v-else-if="view===9" :api="api"/>
 <section v-else class="platform">
 <div class="heading"><strong>{{ops.jobs?.length?'上次巡检 '+date(ops.jobs[0][0]):'等待首次巡检'}}</strong><button class="green" :disabled="savingOps" @click="getOps('run')"><RefreshCw/>{{savingOps?'采集中…':'立即巡检'}}</button></div>
 <p class="fail" v-if="ops.inventory.Errors?.length">{{ops.inventory.Errors.join(' · ')}}</p>
@@ -280,7 +285,7 @@ createApp({
 <aside v-if="panel&&view<2"><div class="heading"><strong>工作区概览</strong><button title="刷新" @click="refresh"><RefreshCw/></button></div>
 <div class="counts"><div>告警中<h2>{{active.length}}</h2></div><div>待验证<h2>{{state.rows.filter(x=>x.Status==="pending").length}}</h2></div></div>
 <h4>接入状态</h4><p v-if="state.lab?.length">SSH 巡检 <small>{{state.lab.filter(x=>x.OK).length}} / {{state.lab.length}} 台成功</small></p><p>Alertmanager <small>{{state.webhook?'已启用':'未启用'}}</small></p><p>模型接口 <small>{{models.length}} 个配置</small></p>
-<h4>只读工具</h4><button v-for="a in actions" @click="ask(a[2])"><component :is="a[0]"/>{{a[1]}}<ChevronRight/></button>
+<h4>只读工具</h4><button @click="ask('检查 IM 全部业务')"><Activity/>检查 IM 业务<ChevronRight/></button><button v-for="a in actions" @click="ask(a[2])"><component :is="a[0]"/>{{a[1]}}<ChevronRight/></button>
 <button v-if="state.lab?.length" @click="ask('巡检节点')"><Activity/>巡检实验节点<ChevronRight/></button><div class="lab"><FlaskConical/><h3>故障演示</h3><p>使用连接池饱和样本演练诊断，不影响真实服务。</p><button @click="sample" :disabled="busy">{{demo?'解除演示告警':'载入演示告警'}} <ArrowRight/></button></div></aside>
 <dialog ref="trend" class="trend"><div class="heading"><h3>{{node}} · 最近巡检</h3><button @click="$refs.trend.close()"><X/></button></div>
  <p>最近 {{trend.length}} 轮 · 绿柱为内存使用率，蓝线为根分区使用率，灰色表示采集失败。</p>

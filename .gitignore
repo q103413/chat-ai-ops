@@ -5,3 +5,8 @@ data/
 *.exe
 *.log
 .env*
+
+*.key
+*.pem
+*.dpapi
+__pycache__/

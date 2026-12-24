@@ -35,6 +35,11 @@ func openWorkspace(path string) (*workspace, error) {
  PRAGMA journal_mode=WAL;
  PRAGMA busy_timeout=3000;
  PRAGMA secure_delete=ON;
+ CREATE TABLE IF NOT EXISTS business(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE,env TEXT COLLATE NOCASE,config TEXT,UNIQUE(name,env));
+ CREATE TABLE IF NOT EXISTS flags(name TEXT PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS checks(sid TEXT,ts INTEGER,status TEXT,info TEXT,PRIMARY KEY(sid,ts));
+ CREATE INDEX IF NOT EXISTS checks_ts ON checks(ts);
+ CREATE TABLE IF NOT EXISTS domains(id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE,info TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS jobs(ts INTEGER PRIMARY KEY,summary TEXT);
  CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,body TEXT);
  CREATE TABLE IF NOT EXISTS schedule(seconds INTEGER);
@@ -279,6 +284,8 @@ func (a *workspace) assets(search, env, status string, limit, offset int) ([]Ass
 }
 func (a *workspace) routes(m *http.ServeMux, s *Store) {
 	a.platform(m)
+	a.edgeRoutes(m)
+	a.businessRoutes(m, s)
 	m.HandleFunc("GET /api/trend", a.trend)
 	m.HandleFunc("GET /api/models", func(w http.ResponseWriter, r *http.Request) {
 		list, e := readMany(a.db, "SELECT id,name,endpoint,model,coalesce(length(secret),0)>0 FROM models ORDER BY name", func(r *sql.Rows, v *Model) error { return r.Scan(&v.ID, &v.Name, &v.Endpoint, &v.Model, &v.HasKey) })
