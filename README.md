@@ -1,5 +1,14 @@
 # Forrest AIOps · 三节点本地工作台
 
+## 运维平台
+
+[工作台](http://127.0.0.1:17890) · [Grafana](http://127.0.0.1:17892/d/forrest/forrest-lab) · [部署与排查](docs/operations.md) · [项目记忆](MEMORY.md)
+
+- 可观测中心展示 Prometheus 目标、Loki 健康日志以及 Grafana 仪表盘入口。
+- Kubernetes 页面展示节点、Pod、Deployment 和 Service。Docker 页面展示容器、镜像、资源与实验日志。网络页面展示实验拓扑、地址、路由和三节点间的 ICMP 结果。
+- Agent 工具页可维护本地手册、查询任务历史并调整只读采集计划。对话中输入「知识库 Docker」或「Kubernetes 状态」测试。资源清单的原文保留在本地工具结果，模型只收到汇总。知识库匹配内容会发送给所选模型。
+- 应用与 SSH 隧道只绑定本机。此版本用于独立实验环境，不提供企业身份认证或多租户隔离。
+
 ## 启动和登录
 
 双击 [start-lab.cmd](start-lab.cmd) 启动本机已经安装好的三台 VMware 虚拟机和后台工作台，打开 http://127.0.0.1:17890 。脚本跳过已运行的节点。开机后等待 Ubuntu、SSH 和模型服务就绪，第一次巡检可能需要一分钟。仅运行应用可在项目目录执行 start.cmd。不要同时运行两个后端。
@@ -16,7 +25,7 @@
 | forrest-02 | 192.168.15.32 | Docker Engine 和 Compose，在 /home/ops/demo 部署本仓库 demo 目录的 Go 服务 |
 | forrest-03 | 192.168.15.33 | Linux 巡检与后续实验 |
 
-三台均为 Ubuntu Server 24.04.5，2 vCPU、4 GiB 内存、32 GiB 虚拟磁盘。VMnet8 NAT 子网为 192.168.15.0/24。节点是独立服务器，尚未组建 Kubernetes 集群。
+三台均为 Ubuntu Server 24.04.5，2 vCPU、4 GiB 内存、32 GiB 虚拟磁盘。VMnet8 NAT 子网为 192.168.15.0/24。三台已组成 K3s 集群，forrest-03 是单控制平面，forrest-01、02 为工作节点。
 
 ## 体验
 

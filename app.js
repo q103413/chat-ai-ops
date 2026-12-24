@@ -5,7 +5,7 @@ import {Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,Me
 import './style.css'
 createApp({
  components:{Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
- data:()=>({agentMode:false,models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
+ data:()=>({agentMode:false,ops:{inventory:{Sections:{}},jobs:[],books:[]},savingOps:false,book:{},searchOps:"",models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
  actions:[['Radio','查看活跃告警','当前有哪些活跃告警？'],['ScanSearch','诊断最近事件','分析最近一条事件'],['Server','检查运行环境','查看后端进程运行状态']]}),
  computed:{
  recent(){return this.sessions.filter(s=>s.Title.toLowerCase().includes(this.keyword.toLowerCase()))},
@@ -14,7 +14,7 @@ createApp({
  demo(){return this.active.some(x=>x.Demo)},
  current(){return this.state.rows.find(x=>x.ID==this.selected)}
  },
- mounted(){this.refresh().then(()=>this.init());setInterval(()=>this.refresh(),15000)},
+ mounted(){this.refresh().then(()=>this.init());setInterval(()=>{this.refresh();if(this.view>=4)this.getOps()},15000)},
  methods:{
  renderAnswer(text){return md.render(text)},
  async api(path,data,method){
@@ -27,6 +27,16 @@ createApp({
  try{await this.api('sessions',{...this.session,Model:this.model})}catch(e){this.error=e.message}
  }
  },
+ async getOps(action,data={}){
+ if(this.savingOps)return
+ this.savingOps=true
+ try{
+ if(action)await this.api('ops',{...data,Action:action})
+ this.ops=await this.api('ops')
+ if(action==='save'||action==='delete')this.book={}
+ }catch(e){this.error=e.message}finally{this.savingOps=false}
+ },
+ deleteBook(b){if(confirm('删除这篇手册？'))this.getOps('delete',b)},
  async init(){
  try{
  this.models=await this.api('models')
@@ -49,7 +59,7 @@ createApp({
  this.go(0);this.text='';this.bottom()
  }catch(e){this.error=e.message}finally{this.loading=false}
  },
- go(n){this.view=n;this.error='';this.drawer=false;if(innerWidth<=1050)this.panel=false;if(n===2)this.find();if(n===0)this.bottom()},
+ go(n){this.view=n;this.error='';this.drawer=false;if(innerWidth<=1050)this.panel=false;if(n===2)this.find();if(n>=4){this.searchOps="";this.getOps()};if(n===0)this.bottom()},
  reset(){if(this.loading)return;localStorage.removeItem('session');this.session={Title:'新对话',Memory:''};this.selected='';this.messages=[];this.text='';this.go(0)},
  edit(kind,v){
  this.kind=kind;this.form={...v};this.formError='';this.$refs.editor.showModal()
@@ -153,6 +163,7 @@ createApp({
  <button :class="{on:view===1}" @click="go(1)"><Activity/>事件中心<b>{{active.length}}</b></button>
  <button :class="{on:view===2}" @click="go(2)"><Database/>服务器资产</button>
  <button :class="{on:view===3}" @click="go(3)"><SlidersHorizontal/>模型配置</button>
+ <button v-for="(title,i) in ['可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具']" :class="{on:view===4+i}" @click="go(i+4)"><component :is="['Activity','Server','Database','Radio','BookOpen'][i]"/>{{title}}</button>
  <label>历史会话</label>
  <input class="search" v-model="keyword" placeholder="搜索会话标题">
  <div class="sessions">
@@ -162,7 +173,7 @@ createApp({
 </nav>
 <main>
 <header><button class="mobile" @click="drawer=true" title="导航"><Menu/></button>
- <strong>{{['运维对话','事件中心','服务器资产','模型配置'][view]}}</strong>
+ <strong>{{['运维对话','事件中心','服务器资产','模型配置','可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具'][view]}}</strong>
  <button v-if="!view" class="pill" :disabled="loading" @click="edit('sessions',{...session,Model:model})" title="会话设置"><BookOpen/>{{session.Memory?'已设记忆':'会话记忆'}}</button>
  <button v-if="!view&&session.ID" title="删除会话" :disabled="loading" @click="remove('sessions',session)"><Trash2/></button>
  <em></em>
@@ -224,13 +235,32 @@ createApp({
 <div class="empty" v-if="!assets.rows.length"><Server/><h3>{{filters.q||filters.env||filters.status?'未找到匹配的服务器':'还没有登记服务器'}}</h3><p>可填写 IP 地址或主机名，无需登录凭据。</p></div></div>
 <div class="pages" v-if="assets.total>20"><button @click="find(page-1)" :disabled="page===1">上一页</button>{{page}} / {{Math.ceil(assets.total/20)}}<button @click="find(page+1)" :disabled="page*20>=assets.total">下一页</button></div>
 </section>
-<section v-else><article>
+<section v-else-if="view===3"><article>
 <div class="heading"><h2>模型接口</h2><button class="green" @click="edit('models',{})"><Plus/>添加模型</button></div>
 <p>使用兼容 Chat Completions 的接口。在对话输入框下方切换模型，历史记录按会话保留。</p>
 <div class="model row"><div><strong>本地规则</strong><p>内置只读工具 · 无需密钥</p></div><small>始终可用</small></div>
 <div v-for="x in models" class="model row"><div><strong>{{x.Name}}</strong><p>{{x.Model}} · {{x.HasKey?'已配置密钥':'无密钥'}}</p><small>{{x.Endpoint||'由环境变量管理'}}</small></div>
 <template v-if="x.ID!=='env'"><button title="编辑模型" @click="edit('models',x)"><Pencil/></button><button title="删除模型" @click="remove('models',x)"><Trash2/></button></template></div>
 <div class="lab"><ShieldCheck/><h3>数据边界</h3>密钥由 Windows 当前账户加密保存。切换模型后，新的接口会收到本会话记忆、最多六轮近期对话和必要的工具摘要。切换服务商时可新建对话以隔离上下文。</div>
+</article></section>
+<section v-else class="platform">
+<div class="heading"><strong>{{ops.jobs?.length?'上次巡检 '+date(ops.jobs[0][0]):'等待首次巡检'}}</strong><button class="green" :disabled="savingOps" @click="getOps('run')"><RefreshCw/>{{savingOps?'采集中…':'立即巡检'}}</button></div>
+<p class="fail" v-if="ops.inventory.Errors?.length">{{ops.inventory.Errors.join(' · ')}}</p>
+<div v-if="view===4" class="lab"><h3>Prometheus · Grafana · Loki</h3><p>Linux 资源、服务可用性、Docker 和 K3s 运行日志</p><a href="http://127.0.0.1:17892/d/forrest/forrest-lab" target="_blank" rel="noopener">打开 Grafana 仪表盘 ↗</a></div>
+<div v-if="view===7" class="lab"><strong>VMnet8 · 192.168.15.0/24</strong><div class="tree"><span v-for="n in state.lab">{{n.Name}}<br>{{n.Host}}<br>{{n.OK?'SSH 正常':'未确认'}}</span></div><p>连通性来自各节点对三台登记主机的 ICMP 探测，下方列出网卡、路由和往返时间。</p></div>
+<template v-if="view<8"><input type="search" placeholder="筛选采集结果" v-model="searchOps">
+<div class="row snapshot" v-for="k in ({4:['targets','logs'],5:['nodes','pods','deployments','services'],6:['containers','images','resources','logs'],7:['forrest-01','forrest-02','forrest-03']})[view]">
+<strong>{{k}}</strong><pre>{{(ops.inventory.Sections?.[k]||[]).filter(x=>x.toLowerCase().includes(searchOps.toLowerCase())).join(String.fromCharCode(10))||'暂无匹配记录'}}</pre></div></template>
+<article v-else>
+<h3>自动巡检</h3><select :value="ops.seconds" @change="getOps('schedule',{Seconds:Number($event.target.value)})"><option value="0">暂停资源巡检</option><option v-for="n in [60,300,900]" :value="n">每 {{n/60}} 分钟</option></select>
+<p v-for="j in ops.jobs.slice(0,3)">{{date(j[0])}} · {{j[1]}}</p>
+<h3>本地知识库</h3>
+<p>在聊天里输入「知识库 关键词」。启用模型时会发送匹配段落，勿填写敏感信息。</p>
+<input placeholder="手册标题" v-model="book.Title"><textarea placeholder="操作步骤和恢复依据" v-model="book.Body"></textarea>
+<button class="green" :disabled="savingOps" @click="getOps('save',book)">{{book.ID?'更新手册':'添加手册'}}</button>
+<input type="search" placeholder="搜索手册" v-model="searchOps">
+<div class="row snapshot" v-for="b in (ops.books||[]).filter(x=>(x.Title+x.Body).includes(searchOps))"><strong>KB-{{b.ID}} · {{b.Title}}</strong><p>{{b.Body}}</p><div class="heading"><button @click="book={...b}">编辑</button><button @click="deleteBook(b)">删除</button></div></div>
+<h3>MCP · 只读工具</h3><p>使用项目内的 python mcp_server.py 通过标准输入输出连接。支持巡检摘要、资源清单与手册检索。</p>
 </article></section>
 </main>
 <aside v-if="panel&&view<2"><div class="heading"><strong>工作区概览</strong><button title="刷新" @click="refresh"><RefreshCw/></button></div>

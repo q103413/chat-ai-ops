@@ -208,8 +208,10 @@ func main() {
 		log.Fatal(e)
 	}
 	go s.monitor()
+	go a.jobs()
 	if err := bindChildren(); err == nil {
-		go modelTunnel()
+		go modelTunnel("model-tunnel", "127.0.0.1:17891:127.0.0.1:18081", "ops@192.168.15.31")
+		go modelTunnel("grafana-tunnel", "127.0.0.1:17892:127.0.0.1:3000", "ops@192.168.15.32")
 	} else {
 		log.Printf("local model tunnel disabled: %v", err)
 	}

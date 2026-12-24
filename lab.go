@@ -141,7 +141,7 @@ func (s *Store) check(counts map[string]int, x Sample, rule string, bad bool, su
 	}
 }
 
-func modelTunnel() {
+func modelTunnel(key, forward, target string) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return
@@ -150,11 +150,11 @@ func modelTunnel() {
 	if _, err = os.Stat("data/lab.enabled"); err != nil {
 		return
 	}
-	if _, err = os.Stat(filepath.Join(keys, "model-tunnel")); err != nil {
+	if _, err = os.Stat(filepath.Join(keys, key)); err != nil {
 		return
 	}
 	for {
-		cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe"), "-F", "NUL", "-N", "-T", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile="+filepath.Join(keys, "known_hosts"), "-i", filepath.Join(keys, "model-tunnel"), "-L", "127.0.0.1:17891:127.0.0.1:18081", "ops@192.168.15.31")
+		cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe"), "-F", "NUL", "-N", "-T", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile="+filepath.Join(keys, "known_hosts"), "-i", filepath.Join(keys, key), "-L", forward, target)
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		cmd.Run()
 		time.Sleep(20 * time.Second)

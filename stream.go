@@ -98,6 +98,12 @@ func clip(s string, n int) string {
 }
 func (a *workspace) tool(q Question, rows []Incident) Report {
 	t := strings.ToLower(strings.TrimSpace(q.Text))
+	if strings.HasPrefix(t, "知识库") {
+		return a.reference(t)
+	}
+	if strings.Contains(t, "docker") || strings.Contains(t, "k8s") || strings.Contains(t, "kubernetes") || strings.Contains(t, "容器状态") {
+		return a.infra()
+	}
 	if strings.Contains(t, "巡检") || strings.Contains(t, "节点状态") || strings.Contains(t, "集群状态") || strings.Contains(t, "节点负载") || strings.Contains(t, "节点内存") || strings.Contains(t, "节点磁盘") || strings.Contains(t, "示例服务") {
 		return a.lab.report()
 	}
@@ -156,6 +162,9 @@ func prompt(session Session, history []Turn, q Question, reports ...Report) []ms
 					_, tail, _ := strings.Cut(line, " · ")
 					facts[i] = fmt.Sprintf("节点 %d · %s", i+1, tail)
 				}
+			}
+			if p.Tool == "infrastructure" {
+				facts = []string{fmt.Sprintf("采集到 %d 行资源记录，详情仅在工作台展示，不推测具体内容。", len(facts))}
 			}
 			b, _ := json.Marshal([]any{p.Answer, facts})
 			input += "\n只读工具摘要：" + string(b)
