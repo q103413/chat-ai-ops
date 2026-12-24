@@ -1,0 +1,41 @@
+# Forrest AIOps · 三节点本地工作台
+
+## 启动和登录
+
+双击 [start-lab.cmd](start-lab.cmd) 启动本机已经安装好的三台 VMware 虚拟机和后台工作台，打开 http://127.0.0.1:17890 。脚本跳过已运行的节点。开机后等待 Ubuntu、SSH 和模型服务就绪，第一次巡检可能需要一分钟。仅运行应用可在项目目录执行 start.cmd。不要同时运行两个后端。
+
+- 双击 [login.cmd](login.cmd) 选择节点，或在 D:\aiops 执行 `python lab.py ssh 1`。末尾数字选 1、2 或 3。
+- 用户名为 ops，SSH 采用每台独立的 Ed25519 密钥。控制台或 sudo 使用对应的随机密码。仅在本机私密终端执行 `python lab.py password 1` 后按提示输入对应主机名查看单台密码。不要将输出放入模型、聊天或工单。
+- 本机密钥在当前用户的 .ssh\forrest-lab 下，私钥由目录权限保护，密码文件和模型 API 密钥使用 Windows 当前用户 DPAPI 加密。主机公钥从 VMware 串口输出固定到独立的 known_hosts。请备份原 Windows 用户凭据和密钥，禁止提交到 Git。
+- VMware 文件在 .tools/lab/forrest-0N 中，系统盘按需增长。关机时先停止工作台，再使用 VMware 正常关闭客户机，或在节点内执行 sudo poweroff。不要直接删除磁盘、重装、挂载 installer.iso 或重新运行 .tools 下的初始化程序。
+- Windows Docker Desktop 依赖 WSL 2。Windows 启用可选组件后需重启再启动 Docker Desktop 并检查 docker info。实验服务独立运行在第二台虚拟机上。
+
+| 主机 | 地址 | 用途 |
+| --- | --- | --- |
+| forrest-01 | 192.168.15.31 | systemd 服务 forrest-model，CPU 模式 Qwen2.5 1.5B Instruct |
+| forrest-02 | 192.168.15.32 | Docker Engine 和 Compose，在 /home/ops/demo 部署本仓库 demo 目录的 Go 服务 |
+| forrest-03 | 192.168.15.33 | Linux 巡检与后续实验 |
+
+三台均为 Ubuntu Server 24.04.5，2 vCPU、4 GiB 内存、32 GiB 虚拟磁盘。VMnet8 NAT 子网为 192.168.15.0/24。节点是独立服务器，尚未组建 Kubernetes 集群。
+
+## 体验
+
+1. 在对话输入框下方选择本地 Qwen，输入“巡检三个节点，列出每台的内存与根分区使用率”。可以核对回答下方的工具原始读数。模型体量较小，结果需要核验。
+2. 在服务器资产页面点击节点卡片查看最近 60 次采样。台账支持新增、修改、删除、名称与地址去重、检索、环境和状态筛选、分页。聊天中输入“资产 Ubuntu”查询清单。手动登记的资产不会自动获得 SSH 权限。
+3. 左侧切换和搜索会话。点击会话记忆设置标题与长期背景。保存的历史和工具结果存放于 data/forrest.db。每次模型请求只携带本会话的长期记忆、最近六轮截断文本（每轮问题 240 字，回答 420 字）、当前问题和必要的工具摘要。切换模型会将这些内容发往新接口，建议切换供应商时新建对话。停止生成时未完成的回复不作为完整回合写入。
+4. 模型配置支持添加多个 Chat Completions 兼容接口。填写完整 HTTPS 地址，回环地址可用 HTTP。支持 Bearer 密钥、流式 SSE 和非流式 JSON。也可在启动前配置 AI_URL、AI_MODEL、AI_KEY。首次连接失败会显示本地规则回退，生成中断会报告错误。浏览器和 Go 服务之间使用逐行 JSON。
+5. 事件中心的“载入演示告警”只操作静态样本。在第二台机器执行 `cd ~/demo && sudo docker compose ps` 和 `curl -fsS http://127.0.0.1:18080/metrics` 可验证真实服务。要演练时仅停止 demo 容器，实验后及时恢复。应用没有写入远端的 API。
+
+## 巡检与告警
+
+data/lab.enabled 启用本地三节点监控和模型隧道。服务端通过独立的限制命令 SSH 密钥读取固定指标。每轮并发采集结束后等待 15 秒。SQLite 保留近 24 小时采样。连续三轮 SSH 采集异常、根分区至少 85%、内存至少 90% 或二号机 demo HTTP 检查失败，分别触发事件。连续三轮对应读数正常后进入待验证，手动填写处理措施和恢复依据才可关闭。平台不会自动修复服务。SSH 失联不等同于服务器宕机。
+
+模型后端只监听一号机 127.0.0.1:18081。工作台通过 SSH 转发本机 127.0.0.1:17891。数据留在本机和虚拟机，除非自行添加并选择外部接口。工作台仅监听 127.0.0.1:17890，没有多用户授权，切勿映射到公网。会话、资产和告警记录不加密。模型密钥不会通过查询接口返回。不要在资产或会话中存放凭据。
+
+外部 Alertmanager 可配置 ALERT_TOKEN 环境变量后向 POST /webhooks/alertmanager 发送带 Authorization: Bearer 令牌的 JSON。需同一主机网络空间。每条 alerts 项需带 fingerprint、startsAt、status、labels.alertname。按指纹和起始时间去重。外部告警只保存通知，恢复依据由操作人核对。事件快照位于 data/incidents.json。
+
+## 开发
+
+本机在 .tools 下有独立 Go 工具链。首次搭建应用可执行 python setup.py、npm ci --ignore-scripts 和 build.cmd。构建使用 Go 1.26 及以上、Node 22、Windows x64。build.cmd 运行 Vue 构建、Go 测试和编译，需先停止占用 forrest.exe 的实例。node smoke.mjs 在 17890 未占用时使用本机 Chrome 和临时数据进行端到端验证。独立部署应用不会自动创建实验节点或私钥。
+
+启用输入框底部的 Agent 按钮后，平台会额外请求一次模型选择只读工具。工具名经过白名单过滤，最多组合三项，参数来自平台或用户选择。关闭后按关键词选择单个工具。模型只参与分析，不能下发命令。
