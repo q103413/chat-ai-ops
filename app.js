@@ -5,7 +5,7 @@ import {Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,Me
 import './style.css'
 createApp({
  components:{Trees,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
- data:()=>({agentMode:false,ops:{inventory:{Sections:{}},jobs:[],books:[]},savingOps:false,book:{},searchOps:"",models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
+ data:()=>({agentMode:false,ops:{inventory:{Sections:{}},jobs:[],books:[]},lastAction:"",savingOps:false,book:{},searchOps:"",models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
  actions:[['Radio','查看活跃告警','当前有哪些活跃告警？'],['ScanSearch','诊断最近事件','分析最近一条事件'],['Server','检查运行环境','查看后端进程运行状态']]}),
  computed:{
  recent(){return this.sessions.filter(s=>s.Title.toLowerCase().includes(this.keyword.toLowerCase()))},
@@ -26,6 +26,16 @@ createApp({
  if(this.session.ID){
  try{await this.api('sessions',{...this.session,Model:this.model})}catch(e){this.error=e.message}
  }
+ },
+ async control(action){
+ const label=action==='demo-restart'?'重启二号机 forrest-demo-1，服务会短暂中断':'将 default/forrest-demo 调整到 '+action.slice(-1)+' 个副本'
+ if(!confirm(label+'，确认执行？'))return
+ this.savingOps=true;this.lastAction='执行中…'
+ try{
+ const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json','X-Forrest-Confirm':'demo-only'},body:JSON.stringify({Action:action})})
+ if(!r.ok)throw Error(await r.text())
+ this.lastAction=label+' · '+await r.json()+'。请稍后核对采集结果。'
+ }catch(e){this.lastAction=e.message}finally{this.savingOps=false}
  },
  async getOps(action,data={}){
  if(this.savingOps)return
@@ -248,7 +258,11 @@ createApp({
 <p class="fail" v-if="ops.inventory.Errors?.length">{{ops.inventory.Errors.join(' · ')}}</p>
 <div v-if="view===4" class="lab"><h3>Prometheus · Grafana · Loki</h3><p>Linux 资源、服务可用性、Docker 和 K3s 运行日志</p><a href="http://127.0.0.1:17892/d/forrest/forrest-lab" target="_blank" rel="noopener">打开 Grafana 仪表盘 ↗</a></div>
 <div v-if="view===7" class="lab"><strong>VMnet8 · 192.168.15.0/24</strong><div class="tree"><span v-for="n in state.lab">{{n.Name}}<br>{{n.Host}}<br>{{n.OK?'SSH 正常':'未确认'}}</span></div><p>连通性来自各节点对三台登记主机的 ICMP 探测，下方列出网卡、路由和往返时间。</p></div>
-<template v-if="view<8"><input type="search" placeholder="筛选采集结果" v-model="searchOps">
+<div class="lab" v-if="view===5||view===6"><strong>{{view===5?'default / forrest-demo · 调整副本数':'forrest-demo-1 · 实验容器'}}</strong>
+ <div class="filters" v-if="view===5"><button v-for="n in [1,2,3]" :disabled="savingOps" @click="control('scale-'+n)">{{n}} 个副本</button></div>
+ <button v-else :disabled="savingOps" @click="control('demo-restart')">重启实验容器</button>
+ <p v-if="lastAction">{{lastAction}}</p></div>
+ <template v-if="view<8"><input type="search" placeholder="筛选采集结果" v-model="searchOps">
 <div class="row snapshot" v-for="k in ({4:['targets','logs'],5:['nodes','pods','deployments','services'],6:['containers','images','resources','logs'],7:['forrest-01','forrest-02','forrest-03']})[view]">
 <strong>{{k}}</strong><pre>{{(ops.inventory.Sections?.[k]||[]).filter(x=>x.toLowerCase().includes(searchOps.toLowerCase())).join(String.fromCharCode(10))||'暂无匹配记录'}}</pre></div></template>
 <article v-else>

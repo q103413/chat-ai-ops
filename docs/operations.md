@@ -28,3 +28,9 @@ MCP 客户端使用 stdio，命令 python，参数为项目 mcp_server.py 的绝
 2. GET /api/ops 检查 inventory.Sections，三台节点 Ready，四个 Prometheus 目标 up，查看日志、容器和网络。
 3. 在工作台打开 Grafana 仪表盘确认资源曲线。检查知识库搜索和采集任务历史。
 4. 运行 node smoke.mjs 前停止本机工作台，测试会在独立目录运行，结束后重新启动 start-lab.cmd。
+
+## 演示工作负载管理
+
+将二号节点的 forrest-demo:latest 镜像用 docker save 导出，在三台机器上用 k3s ctr images import 导入。应用 ops/workload.yaml 到 default 命名空间。初始 3 副本，镜像不从外部拉取。Docker 单机实例独立运行。
+
+仅本机工作台可调用 POST /api/control。界面要求人工确认，仅接受 demo-restart 或 scale-1、scale-2、scale-3。二号和三号节点分别使用 control-forrest-02、control-forrest-03 独立密钥，restrict 强制命令只向 root 持有的 /usr/local/bin/forrest-control 传一个参数，sudoers 精确限定主机各自支持的参数。命令见 ops/control.sh。操作结果进入最近 200 条任务记录。提交成功只表示命令已受理，需复核容器、Pod 和服务健康。切勿公开本机 API，来源校验不能代替用户身份认证。

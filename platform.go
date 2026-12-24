@@ -116,6 +116,7 @@ func (a *workspace) books(query string) []Runbook {
 	return out
 }
 func (a *workspace) platform(m *http.ServeMux) {
+	m.HandleFunc("POST /api/control", a.control)
 	m.HandleFunc("GET /api/ops", func(w http.ResponseWriter, r *http.Request) {
 		var seconds int
 		a.db.QueryRow("SELECT seconds FROM schedule").Scan(&seconds)
@@ -196,4 +197,47 @@ func (a *workspace) infra() Report {
 		}
 	}
 	return p
+}
+
+func (a *workspace) control(w http.ResponseWriter, r *http.Request) {
+	if _, e := os.Stat("data/lab.enabled"); e != nil || r.Header.Get("Origin") != "http://"+r.Host || r.Header.Get("X-Forrest-Confirm") != "demo-only" {
+		http.Error(w, "只允许本机工作台确认操作", 403)
+		return
+	}
+	var q struct{ Action string }
+	if !decode(w, r, &q) {
+		return
+	}
+	i := 3
+	switch q.Action {
+	case "demo-restart":
+		i = 2
+	case "scale-1", "scale-2", "scale-3":
+	default:
+		http.Error(w, "不支持该操作", 400)
+		return
+	}
+	if _, busy := a.busy.LoadOrStore("lab-control", true); busy {
+		http.Error(w, "上次操作未结束", 409)
+		return
+	}
+	defer a.busy.Delete("lab-control")
+	home, _ := os.UserHomeDir()
+	keys := filepath.Join(home, ".ssh", "forrest-lab")
+	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe"), "-F", "NUL", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile="+filepath.Join(keys, "known_hosts"), "-i", filepath.Join(keys, fmt.Sprintf("control-forrest-%02d", i)), fmt.Sprintf("ops@192.168.15.%d", 30+i), q.Action)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	ts := time.Now().UnixMilli()
+	if _, e := a.db.Exec("INSERT INTO jobs VALUES(?,?)", ts, "请求 "+q.Action); e != nil {
+		respond(w, nil, e)
+		return
+	}
+	result := "提交成功"
+	if e := cmd.Run(); e != nil {
+		result = "失败或结果未知"
+	}
+	_, err := a.db.Exec("UPDATE jobs SET summary=? WHERE ts=?", q.Action+" · "+result, ts)
+	go a.observe()
+	respond(w, result, err)
 }
