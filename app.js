@@ -1,3 +1,4 @@
+import Landscape from './landscape.js'
 import BusinessPanel from './business.js'
 import EdgePanel from './edge.js'
 import MarkdownIt from 'markdown-it'
@@ -6,7 +7,7 @@ import {createApp} from 'vue/dist/vue.esm-bundler.js'
 import {Trees,Globe,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw} from '@lucide/vue'
 import './style.css'
 createApp({
- components:{BusinessPanel,EdgePanel,Trees,Globe,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
+ components:{Landscape,BusinessPanel,EdgePanel,Trees,Globe,Database,SlidersHorizontal,Square,Menu,BookOpen,Pencil,Trash2,X,MessagesSquare,Activity,Plus,ArrowUp,ArrowRight,FlaskConical,Radio,Server,ScanSearch,ShieldCheck,PanelRight,ChevronRight,RefreshCw},
  data:()=>({agentMode:false,ops:{inventory:{Sections:{}},jobs:[],books:[]},lastAction:"",savingOps:false,book:{},searchOps:"",models:[],sessions:[],session:{Title:'新对话',Memory:''},model:'',kind:'',form:{},formError:'',saving:false,drawer:false,controller:null,keyword:'',assets:{rows:[],envs:[],total:0},filters:{q:'',env:'',status:''},page:1,ticket:0,timer:null,trend:[],node:'',state:{rows:[]},messages:[],loading:false,busy:false,error:'',view:0,selected:'',text:'',panel:innerWidth>1050,online:false,
  actions:[['Radio','查看活跃告警','当前有哪些活跃告警？'],['ScanSearch','诊断最近事件','分析最近一条事件'],['Server','检查运行环境','查看后端进程运行状态']]}),
  computed:{
@@ -173,8 +174,8 @@ createApp({
  <button class="new" :disabled="loading" @click="reset"><Plus/>新建对话</button>
  <button :class="{on:!view}" @click="go(0)"><MessagesSquare/>运维对话</button>
  <button :class="{on:view===10}" @click="go(10)"><Activity/>业务监控</button>
- <button :class="{on:view===1}" @click="go(1)"><Activity/>事件中心<b>{{active.length}}</b></button>
- <button :class="{on:view===2}" @click="go(2)"><Database/>服务器资产</button>
+ <button :class="{on:view===1}" @click="go(1)"><Radio/>事件中心<b>{{active.length}}</b></button>
+ <button :class="{on:view===2}" @click="go(2)"><Server/>服务器资产</button>
  <button :class="{on:view===3}" @click="go(3)"><SlidersHorizontal/>模型配置</button>
  <button v-for="(title,i) in ['可观测中心','Kubernetes','Docker','网络拓扑','Agent 工具','域名与 CDN']" :class="{on:view===4+i}" @click="go(i+4)"><component :is="['Activity','Server','Database','Radio','BookOpen','Globe'][i]"/>{{title}}</button>
  <label>历史会话</label>
@@ -190,13 +191,13 @@ createApp({
  <button v-if="!view" class="pill" :disabled="loading" @click="edit('sessions',{...session,Model:model})" title="会话设置"><BookOpen/>{{session.Memory?'已设记忆':'会话记忆'}}</button>
  <button v-if="!view&&session.ID" title="删除会话" :disabled="loading" @click="remove('sessions',session)"><Trash2/></button>
  <em></em>
- <span :class="{fail:!online}">● {{online?'服务在线':'连接中断'}}</span>
+ <span class="connection" :class="{fail:!online}">{{online?'服务在线':'连接中断'}}</span>
  <button v-if="view<2" title="工作区概览" @click="panel=!panel"><PanelRight/></button>
 </header>
 <div v-if="error" class="warning">{{error}}</div>
 <section v-if="!view" ref="log">
 <article v-if="!messages.length" class="welcome">
- <div class="mark"><Trees/></div>
+ <Landscape/>
  <h1>今天想排查什么？</h1>
  <p>查看告警、分析事件，或输入「资产 关键词」查找服务器。</p>
  <div class="actions"><button v-for="a in actions" @click="ask(a[2])"><component :is="a[0]"/>{{a[1]}}<ArrowRight/></button></div>
@@ -323,3 +324,5 @@ createApp({
 }).mount('#app')
 
 import './workspace.css'
+
+import './aurora.css'

@@ -1,0 +1,60 @@
+/* Forrest daylight */
+:root{--line:#dcebe8;--ink:#103c3c;--accent:#027962;--lift:0 8px 24px #124c4510}
+body{color:var(--ink);font-variant-numeric:tabular-nums}
+main{background:linear-gradient(145deg,#edf7f6,transparent 40%),#f5fbfa}
+button{transition:background-color .22s,color .22s,box-shadow .22s,transform .22s,border-color .22s}
+button:active:not(:disabled){transform:scale(.98)}
+button:focus-visible,select:focus-visible{outline:2px solid #24b69c;outline-offset:2px}
+nav{background:radial-gradient(ellipse at 0 0,#165450,transparent 48%),linear-gradient(155deg,#093534,#081e27);color:#c0d8d6;scrollbar-width:thin;scrollbar-color:#315551 transparent}
+.logo{letter-spacing:.5px}.logo svg{color:#80ffcf;filter:drop-shadow(0 0 8px #53fabe55)}
+.logo small{border:1px solid #baffee42;color:#a2efd8;border-radius:6px;padding:2px 6px;font:11px monospace}
+nav .new{background:linear-gradient(110deg,#8ef6bd,#6ee1d9);margin:20px 0 12px;box-shadow:0 4px 18px #41efbb18;color:#093d38}
+nav button:hover{background:#ffffff12}
+nav .on{background:linear-gradient(90deg,#30d5ac38,#47c6ae15);box-shadow:inset 3px 0 #60ebc2;color:#a3ffe4}
+nav b{background:#ffffff17;border-radius:6px;padding:0 7px;font-size:12px}
+nav input.search:not([type=checkbox]){background:#ffffff09;border-color:#ffffff24}
+nav label{margin-top:12px}footer{border-top:1px solid #ffffff18;padding-top:12px}
+header,aside{background:#ffffffed;border-color:var(--line)}
+header{height:66px}
+.connection{display:flex;align-items:center;gap:8px}
+.connection:before{content:"";border-radius:50%;width:7px;height:7px;background:currentColor;animation:pulse 3s infinite}
+.pill{background:#edf8f5;color:#247263;font-size:12px}
+main section{animation:enter .38s ease-out}
+.landscape{display:block;width:100%;height:clamp(90px,23vh,208px);mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent);margin:0 auto}
+.halo{transform-origin:400px 83px;animation:breathe 6s ease-in-out infinite alternate}
+.mist{animation:drift 12s ease-in-out infinite alternate}
+.birds{animation:drift 8s ease-in-out infinite alternate-reverse}
+.welcome h1{font-size:clamp(24px,2.4vw,36px);margin:0;letter-spacing:1px;color:#0c4141}
+.welcome p{color:#587874;margin:8px 0 28px}
+.actions button,.tablewrap,.counts,.row,.nodes button,.bmetrics div,.totals button,.facts{background:white;border-color:var(--line);box-shadow:0 3px 12px #0c514508}
+.actions button{font-weight:600;gap:14px 0}
+.actions button svg:first-child{width:38px;height:38px;padding:8px;background:#dff9f1;border-radius:12px;color:#02886f}
+.actions button:nth-child(2) svg:first-child{background:#e6f2ff;color:#3779ce}
+.actions button:nth-child(3) svg:first-child{background:#f0edff;color:#7962c7}
+.actions button:hover,.nodes button:hover,.totals button:hover{box-shadow:var(--lift);transform:translateY(-4px);border-color:#78cbbb}
+.actions svg:last-child{transition:transform .25s}
+.actions button:hover svg:last-child{transform:translateX(4px);color:var(--accent)}
+.dock form{background:white;box-shadow:0 10px 40px #094c4210,0 2px 6px #094c4208;border-color:#cde2de;transition:.3s}
+.dock form:focus-within{box-shadow:0 0 0 4px #46d6bb20,0 12px 40px #0572631a;border-color:#41bf9e}
+.controls button:last-child,.green{background:linear-gradient(120deg,#07856b,#046c70);box-shadow:0 4px 10px #10887022}
+.controls button:last-child{border-radius:50%}
+.user{background:linear-gradient(120deg,#d4f5eb,#dcf3f4)}
+aside{z-index:2}aside>button{padding:9px 6px}aside>button svg:first-child{color:#228378}
+.counts{background:linear-gradient(115deg,#0e4746,#126657);color:#c6e8dc;border:none;box-shadow:var(--lift)}
+.counts h2{color:white}.counts div{flex:1}.counts div+div{padding-left:20px;border-left:1px solid #ffffff35}
+.lab{background:linear-gradient(120deg,#e4f8ec,#e3f5fa);margin:18px 0}
+.lab>svg{float:left;margin:4px 8px 0 0;color:#06846e}
+.lab p{color:#456763}
+.bmetrics div:first-child,.business .chosen{background:linear-gradient(115deg,#d1f7ea,#ddf4f4)}
+.bmetrics strong,.totals strong{letter-spacing:-.6px}
+tbody tr:hover,.row>button:hover{background:#f0faf7}
+dialog[open]{animation:enter .25s ease-out}dialog::backdrop{backdrop-filter:blur(5px)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px #27cf901c}50%{box-shadow:0 0 0 6px #27cf9030}}
+@keyframes breathe{to{transform:scale(1.14);opacity:.45}}
+@keyframes drift{to{transform:translate(34px,-5px)}}
+@media(max-height:780px){.landscape{height:16vh}.welcome p{margin-bottom:15px}.dock{padding-bottom:16px}nav button{padding-block:6px}}
+@media(max-width:740px){header{height:54px}.connection{display:none}.actions button{gap:12px}.welcome p{margin-bottom:16px}.landscape{height:auto}.dock form{padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.landscape{mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent),linear-gradient(transparent,#000 13% 85%,transparent);mask-composite:intersect}
